@@ -47,10 +47,23 @@ def get_git_info(root: Path) -> GitSummary | None:
         return None
 
     branch = _run_git(["rev-parse", "--abbrev-ref", "HEAD"], root).stdout.strip()
-    log_out = _run_git(["log", "-1", "--format=%H|%s|%ai"], root).stdout.strip()
-    commit_hash, commit_msg, commit_date = log_out.split("|", 2)
 
-    status_out = _run_git(["status", "--porcelain"], root).stdout.strip()
+    if branch == "HEAD":
+
+        try:
+
+            branch = _run_git(["symbolic-ref", "--short", "HEAD"], root).stdout.strip() or branch
+
+        except subprocess.CalledProcessError:
+
+            pass
+    try:
+        log_out = _run_git(["log", "-1", "--format=%H|%s|%ai"], root).stdout.strip()
+    except subprocess.CalledProcessError:
+        log_out = ""
+    commit_hash, commit_msg, commit_date = (log_out.split("|", 2) + ["", "", ""])[:3]
+
+    status_out = _run_git(["status", "--porcelain"], root).stdout
     staged = 0
     modified = 0
     untracked = 0
