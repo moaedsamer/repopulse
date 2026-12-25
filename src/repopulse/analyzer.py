@@ -192,8 +192,8 @@ def find_large_files(files: list[FileMetrics], max_size_kb: int = 500) -> list[F
 def _quick_digest(path: Path) -> str:
     hasher = hashlib.sha256()
     with path.open("rb") as handle:
-        chunk = handle.read(64)
-        hasher.update(chunk)
+        while chunk := handle.read(8192):
+            hasher.update(chunk)
     return hasher.hexdigest()
 
 
