@@ -161,7 +161,7 @@ def _cmd_audit(args: argparse.Namespace) -> int:
 
         _emit("\n".join(sections), Path(args.output) if args.output else None)
 
-    return 0
+    return 1 if args.strict and (secrets or score < min_score) else 0
 
 
 def _cmd_todos(args: argparse.Namespace) -> int:
