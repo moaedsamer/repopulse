@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 from typing import Any, Sequence
 
@@ -54,10 +56,11 @@ def format_markdown_table(headers: Sequence[str], rows: Sequence[Sequence[Any]])
 
 def format_csv(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     """Render tabular data as CSV text."""
-    lines = [",".join(str(h) for h in headers)]
-    for row in rows:
-        lines.append(",".join(str(cell) for cell in row))
-    return "\n".join(lines)
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(map(str, headers))
+    writer.writerows(map(str, row) for row in rows)
+    return output.getvalue().removesuffix("\n")
 
 
 def format_json(payload: Any) -> str:
