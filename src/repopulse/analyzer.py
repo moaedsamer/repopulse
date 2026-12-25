@@ -276,4 +276,4 @@ def compute_health_score(
     else:
         grade = "F"
 
-    return score, grade
+    return max(0, min(100, score)), grade
