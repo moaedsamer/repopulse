@@ -14,7 +14,7 @@ class CleanSizeTests(unittest.TestCase):
             nested.mkdir(parents=True)
             (cache / "a.pyc").write_bytes(b"x" * 100)
             (nested / "b.pyc").write_bytes(b"y" * 250)
-            targets = find_cleanable_targets(root)
+            targets = find_cleanable_targets(root, {"clean_targets": ["__pycache__", ".pytest_cache"]})
             self.assertEqual(len(targets), 1)
             self.assertEqual(targets[0].size_bytes, 350)
 
@@ -22,7 +22,7 @@ class CleanSizeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / ".pytest_cache").mkdir()
-            targets = find_cleanable_targets(root)
+            targets = find_cleanable_targets(root, {"clean_targets": ["__pycache__", ".pytest_cache"]})
             self.assertEqual(targets[0].size_bytes, 0)
 
 
