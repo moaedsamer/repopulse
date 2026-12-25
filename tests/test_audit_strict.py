@@ -17,7 +17,7 @@ class AuditStrictTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "a.py").write_text("x = 1\n", encoding="utf-8")
-            (root / ".repopulse.json").write_text(json.dumps({"min_health_score": 101}), encoding="utf-8")
+            (root / ".repopulse.json").write_text(json.dumps({"thresholds": {"min_health_score": 101}}), encoding="utf-8")
             self.assertEqual(self.run_audit(root, "--strict"), 1)
             self.assertEqual(self.run_audit(root, "--strict", "--format", "json"), 1)
             self.assertEqual(self.run_audit(root), 0)
@@ -26,7 +26,7 @@ class AuditStrictTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "a.py").write_text("x = 1\n", encoding="utf-8")
-            (root / ".repopulse.json").write_text(json.dumps({"min_health_score": 0}), encoding="utf-8")
+            (root / ".repopulse.json").write_text(json.dumps({"thresholds": {"min_health_score": 0}}), encoding="utf-8")
             self.assertEqual(self.run_audit(root, "--strict"), 0)
 
 
