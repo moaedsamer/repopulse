@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from repopulse import __version__
 from repopulse.analyzer import (
     compute_health_score,
     compute_language_breakdown,
@@ -278,6 +279,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Inspect, audit, and organize local code repositories.",
     )
 
+    parser.add_argument("-V", "--version", action="version", version=f"repopulse {__version__}")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     scan_parser = subparsers.add_parser("scan", help="Analyze languages and lines of code")
