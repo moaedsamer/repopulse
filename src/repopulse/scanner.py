@@ -5,7 +5,7 @@ from __future__ import annotations
 import fnmatch
 import os
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Any
 
 EXTENSION_MAP: dict[str, str] = {
@@ -91,7 +91,27 @@ def detect_language(path: Path) -> str:
     return EXTENSION_MAP.get(path.suffix.lower(), "Unknown")
 
 
-def should_ignore(relative_path: Path, config: dict[str, Any]) -> bool:
+def _matches_pattern(path: PurePath, pattern: str) -> bool:
+    parts = pattern.split("/")
+    if "**" not in parts:
+        return fnmatch.fnmatch(path.as_posix(), pattern) or fnmatch.fnmatch(path.name, pattern)
+
+    # Each ** can consume zero or more complete path components.
+    positions = {0}
+    for part in parts:
+        if part == "**":
+            positions = set(range(min(positions), len(path.parts) + 1))
+        else:
+            positions = {
+                i + 1 for i in positions
+                if i < len(path.parts) and fnmatch.fnmatch(path.parts[i], part)
+            }
+        if not positions:
+            return False
+    return len(path.parts) in positions
+
+
+def should_ignore(relative_path: PurePath, config: dict[str, Any]) -> bool:
     """Return True if a relative path matches configured ignore rules."""
     ignore_dirs = set(config.get("ignore_dirs", []))
     ignore_exts = {ext.lower() for ext in config.get("ignore_extensions", [])}
@@ -104,9 +124,12 @@ def should_ignore(relative_path: Path, config: dict[str, Any]) -> bool:
     if relative_path.suffix.lower() in ignore_exts:
         return True
 
-    rel_str = str(relative_path)
     for pattern in ignore_patterns:
-        if fnmatch.fnmatch(rel_str, pattern) or fnmatch.fnmatch(relative_path.name, pattern):
+        if pattern.endswith("/"):
+            directory = pattern.rstrip("/")
+            if any(_matches_pattern(p, directory) for p in relative_path.parents if p.parts):
+                return True
+        elif _matches_pattern(relative_path, pattern):
             return True
 
     return False
@@ -151,14 +174,17 @@ def scan_repository(
         raise NotADirectoryError(f"Path is not a directory: {root}")
 
     ignore_dirs = set(config.get("ignore_dirs", []))
+    directory_patterns = [p.rstrip("/") for p in config.get("ignore_patterns", []) if p.endswith("/")]
     results: list[FileMetrics] = []
 
     for current_dir, dirs, files in os.walk(root, followlinks=True):
+        current_path = Path(current_dir)
+        relative_dir = current_path.relative_to(root)
         dirs[:] = sorted(
             d for d in dirs if d not in ignore_dirs and not d.startswith(".")
+            and not any(_matches_pattern(relative_dir / d, pat) for pat in directory_patterns)
         )
 
-        current_path = Path(current_dir)
         for filename in sorted(files):
             if not include_hidden and filename.startswith("."):
                 continue
