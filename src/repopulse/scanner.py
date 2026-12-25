@@ -88,7 +88,7 @@ def detect_language(path: Path) -> str:
         return "Dockerfile"
     if path.name == "Makefile":
         return "Makefile"
-    return EXTENSION_MAP.get(path.suffix, "Unknown")
+    return EXTENSION_MAP.get(path.suffix.lower(), "Unknown")
 
 
 def should_ignore(relative_path: Path, config: dict[str, Any]) -> bool:
