@@ -15,7 +15,7 @@ class ScannerHiddenTests(unittest.TestCase):
         (root / "main.py").write_text("x = 1\n", encoding="utf-8")
 
     def paths(self, files):
-        return {f.path.as_posix() for f in files}
+        return {f.relative_path.as_posix() for f in files}
 
     def test_include_hidden_traverses_hidden_dirs_but_not_git(self):
         with tempfile.TemporaryDirectory() as tmp:
