@@ -22,7 +22,6 @@ class TestFormatter(unittest.TestCase):
         table = format_table(["Name", "Count"], [["Python", 3]])
         self.assertIn("Name", table)
         self.assertIn("Python", table)
-
         md = format_markdown_table(["Name", "Count"], [["Python", 3]])
         self.assertIn("| Name | Count |", md)
         self.assertIn("| Python | 3 |", md)
@@ -30,10 +29,15 @@ class TestFormatter(unittest.TestCase):
     def test_format_csv_and_json(self) -> None:
         csv_text = format_csv(["File", "Lines"], [["app.py", 10]])
         self.assertEqual(csv_text, "File,Lines\napp.py,10")
-
         json_text = format_json({"ok": True})
         self.assertIn('"ok": true', json_text)
 
+    def test_format_markdown_table_escapes_pipes(self) -> None:
+        md = format_markdown_table(["Name|Type", "Count"], [["a|b", 3]])
+        self.assertIn("| Name\\|Type | Count |", md)
+        self.assertIn("| a\\|b | 3 |", md)
+
 
 if __name__ == "__main__":
-    unittest.main()
+        unittest.main()
+    
