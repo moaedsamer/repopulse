@@ -123,7 +123,7 @@ def count_lines(path: Path, language: str) -> tuple[int, int, int, int]:
     with path.open("r", encoding="utf-8") as handle:
         for line in handle:
             total += 1
-            if line == "\n" or line == "\r\n" or line == "":
+            if line.isspace():
                 blank += 1
                 continue
 
