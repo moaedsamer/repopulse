@@ -11,7 +11,7 @@ from typing import Any
 
 from repopulse.scanner import FileMetrics
 
-TODO_PATTERN = re.compile(r"\b(TODO|FIXME|HACK)\b[:\s-]*(.*)")
+TODO_PATTERN = re.compile(r"\b(TODO|FIXME|HACK)\b[:\s-]*(.*)", re.IGNORECASE)
 
 SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("AWS Access Key", re.compile(r"\b(AKIA[0-9A-Z]{16})\b")),
@@ -168,7 +168,7 @@ def find_todos(files: list[FileMetrics]) -> list[TodoItem]:
         for line_no, line in enumerate(content.splitlines(), start=1):
             match = TODO_PATTERN.search(line)
             if match:
-                tag = match.group(1)
+                tag = match.group(1).upper()
                 message = match.group(2).strip() or "(no description)"
                 findings.append(
                     TodoItem(
