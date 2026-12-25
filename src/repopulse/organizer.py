@@ -29,6 +29,22 @@ class CleanCandidate:
         }
 
 
+def _path_size(path: Path) -> int:
+    if not path.is_dir() or path.is_symlink():
+        try:
+            return path.stat().st_size
+        except OSError:
+            return 0
+    total = 0
+    for child in path.rglob("*"):
+        if child.is_file() and not child.is_symlink():
+            try:
+                total += child.stat().st_size
+            except OSError:
+                continue
+    return total
+
+
 def find_cleanable_targets(root: Path, config: dict[str, Any]) -> list[CleanCandidate]:
     """Locate temporary files and cache directories matching configured clean targets."""
     root = root.resolve()
@@ -51,7 +67,7 @@ def find_cleanable_targets(root: Path, config: dict[str, Any]) -> list[CleanCand
                         path=target,
                         relative_path=target.relative_to(root).as_posix(),
                         is_dir=True,
-                        size_bytes=target.stat().st_size,
+                        size_bytes=_path_size(target),
                     )
                 )
 
@@ -66,7 +82,7 @@ def find_cleanable_targets(root: Path, config: dict[str, Any]) -> list[CleanCand
                         path=target,
                         relative_path=target.relative_to(root).as_posix(),
                         is_dir=False,
-                        size_bytes=target.stat().st_size,
+                        size_bytes=_path_size(target),
                     )
                 )
 
