@@ -45,10 +45,10 @@ def format_table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
 
 def format_markdown_table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     """Render a GitHub-Flavored Markdown table."""
-    header_line = "| " + " | ".join(str(h) for h in headers) + " |"
+    header_line = "| " + " | ".join(str(h).replace("|", "\|") for h in headers) + " |"
     divider_line = "| " + " | ".join("---" for _ in headers) + " |"
     body_lines = [
-        "| " + " | ".join(str(cell) for cell in row) + " |"
+        "| " + " | ".join(str(cell).replace("|", "\|") for cell in row) + " |"
         for row in rows
     ]
     return "\n".join([header_line, divider_line, *body_lines])
