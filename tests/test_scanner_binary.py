@@ -14,7 +14,7 @@ class ScannerBinaryTests(unittest.TestCase):
             (root / "latin.py").write_bytes("# caf\xe9\nx = 1\n".encode("latin-1"))
             (root / "main.py").write_text("x = 1\n", encoding="utf-8")
             files = scan_repository(root, load_config(root))
-            self.assertEqual({f.path.as_posix() for f in files}, {"logo.py", "latin.py", "main.py"})
+            self.assertEqual({f.relative_path.as_posix() for f in files}, {"logo.py", "latin.py", "main.py"})
 
 
 if __name__ == "__main__":
