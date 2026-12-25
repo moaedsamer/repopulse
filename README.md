@@ -76,6 +76,8 @@ Add a `.repopulse.json` file to your project root to customize ignore rules and 
 }
 ```
 
+Use `/` in patterns on every platform. A trailing slash such as `build/` skips matching directories and their contents. A `**` component matches zero or more directories, so `logs/**/*.log` covers both `logs/app.log` and `logs/archive/app.log`.
+
 ## Running Tests
 
 RepoPulse uses Python's built-in `unittest` framework (zero external test dependencies required):
