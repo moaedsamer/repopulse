@@ -12,7 +12,7 @@ def format_bytes(size_bytes: int) -> str:
     value = float(size_bytes)
     unit_index = 0
 
-    while value > 1024 and unit_index < len(units) - 1:
+    while value >=  1024 and unit_index < len(units) - 1:
         value /= 1024.0
         unit_index += 1
 

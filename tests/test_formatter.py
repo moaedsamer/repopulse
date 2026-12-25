@@ -17,6 +17,10 @@ class TestFormatter(unittest.TestCase):
     def test_format_bytes_basic(self) -> None:
         self.assertEqual(format_bytes(512), "512 B")
         self.assertEqual(format_bytes(2048), "2.00 KB")
+        self.assertEqual(format_bytes(0), "0 B")
+        self.assertEqual(format_bytes(1023), "1023 B")
+        self.assertEqual(format_bytes(1024), "1.00 KB")
+        self.assertEqual(format_bytes(1024 * 1024), "1.00 MB")
 
     def test_format_table_and_markdown(self) -> None:
         table = format_table(["Name", "Count"], [["Python", 3]])
