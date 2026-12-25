@@ -1,0 +1,39 @@
+"""Baseline tests for repopulse.formatter."""
+
+from __future__ import annotations
+
+import unittest
+
+from repopulse.formatter import (
+    format_bytes,
+    format_csv,
+    format_json,
+    format_markdown_table,
+    format_table,
+)
+
+
+class TestFormatter(unittest.TestCase):
+    def test_format_bytes_basic(self) -> None:
+        self.assertEqual(format_bytes(512), "512 B")
+        self.assertEqual(format_bytes(2048), "2.00 KB")
+
+    def test_format_table_and_markdown(self) -> None:
+        table = format_table(["Name", "Count"], [["Python", 3]])
+        self.assertIn("Name", table)
+        self.assertIn("Python", table)
+
+        md = format_markdown_table(["Name", "Count"], [["Python", 3]])
+        self.assertIn("| Name | Count |", md)
+        self.assertIn("| Python | 3 |", md)
+
+    def test_format_csv_and_json(self) -> None:
+        csv_text = format_csv(["File", "Lines"], [["app.py", 10]])
+        self.assertEqual(csv_text, "File,Lines\napp.py,10")
+
+        json_text = format_json({"ok": True})
+        self.assertIn('"ok": true', json_text)
+
+
+if __name__ == "__main__":
+    unittest.main()

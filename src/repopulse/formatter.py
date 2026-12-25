@@ -1,0 +1,65 @@
+"""Output formatting helpers for terminal tables, Markdown, CSV, and JSON."""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Sequence
+
+
+def format_bytes(size_bytes: int) -> str:
+    """Format a byte count into a human-readable string."""
+    units = ("B", "KB", "MB", "GB", "TB")
+    value = float(size_bytes)
+    unit_index = 0
+
+    while value > 1024 and unit_index < len(units) - 1:
+        value /= 1024.0
+        unit_index += 1
+
+    if unit_index == 0:
+        return f"{int(value)} B"
+    return f"{value:.2f} {units[unit_index]}"
+
+
+def format_table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
+    """Render an aligned plain-text ASCII table."""
+    str_headers = [str(h) for h in headers]
+    str_rows = [[str(cell) for cell in row] for row in rows]
+
+    widths = [len(h) for h in str_headers]
+    for row in str_rows:
+        for idx, cell in enumerate(row):
+            if idx < len(widths):
+                widths[idx] = max(widths[idx], len(cell))
+
+    def _render_line(cells: Sequence[str]) -> str:
+        return " | ".join(cell.ljust(widths[idx]) for idx, cell in enumerate(cells))
+
+    separator = "-+-".join("-" * w for w in widths)
+    lines = [_render_line(str_headers), separator]
+    lines.extend(_render_line(row) for row in str_rows)
+    return "\n".join(lines)
+
+
+def format_markdown_table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
+    """Render a GitHub-Flavored Markdown table."""
+    header_line = "| " + " | ".join(str(h) for h in headers) + " |"
+    divider_line = "| " + " | ".join("---" for _ in headers) + " |"
+    body_lines = [
+        "| " + " | ".join(str(cell) for cell in row) + " |"
+        for row in rows
+    ]
+    return "\n".join([header_line, divider_line, *body_lines])
+
+
+def format_csv(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
+    """Render tabular data as CSV text."""
+    lines = [",".join(str(h) for h in headers)]
+    for row in rows:
+        lines.append(",".join(str(cell) for cell in row))
+    return "\n".join(lines)
+
+
+def format_json(payload: Any) -> str:
+    """Serialize structured report output as pretty-printed JSON."""
+    return json.dumps(payload, indent=2, ensure_ascii=False)
