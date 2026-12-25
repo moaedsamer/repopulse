@@ -181,7 +181,7 @@ def scan_repository(
         current_path = Path(current_dir)
         relative_dir = current_path.relative_to(root)
         dirs[:] = sorted(
-            d for d in dirs if d not in ignore_dirs and not d.startswith(".")
+            d for d in dirs if d not in ignore_dirs and (include_hidden or not d.startswith("."))
             and not any(_matches_pattern(relative_dir / d, pat) for pat in directory_patterns)
         )
 
