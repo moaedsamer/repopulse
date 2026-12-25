@@ -129,7 +129,7 @@ def compute_language_breakdown(files: list[FileMetrics]) -> tuple[list[LanguageS
     for language, stats in sorted(
         buckets.items(), key=lambda pair: pair[1]["code_lines"], reverse=True
     ):
-        share = round((stats["total_lines"] / total_lines) * 100, 1)
+        share = round((stats["total_lines"] / total_lines) * 100, 1) if total_lines else 0.0
         summaries.append(
             LanguageSummary(
                 language=language,
@@ -150,7 +150,7 @@ def compute_language_breakdown(files: list[FileMetrics]) -> tuple[list[LanguageS
         "blank_lines": total_blank,
         "comment_lines": total_comments,
         "size_bytes": total_bytes,
-        "avg_lines_per_file": round(total_lines / len(files), 1),
+        "avg_lines_per_file": round(total_lines / len(files), 1) if files else 0.0,
     }
     return summaries, totals
 
