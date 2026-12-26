@@ -177,7 +177,7 @@ def scan_repository(
     directory_patterns = [p.rstrip("/") for p in config.get("ignore_patterns", []) if p.endswith("/")]
     results: list[FileMetrics] = []
 
-    for current_dir, dirs, files in os.walk(root, followlinks=True):
+    for current_dir, dirs, files in os.walk(root, followlinks=False):
         current_path = Path(current_dir)
         relative_dir = current_path.relative_to(root)
         dirs[:] = sorted(
