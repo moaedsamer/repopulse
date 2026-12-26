@@ -244,7 +244,7 @@ def scan_secrets(files: list[FileMetrics]) -> list[SecretFinding]:
                             file=item.relative_path.as_posix(),
                             line=line_no,
                             rule=rule_name,
-                            preview=matched_value,
+                            preview=mask_secret(matched_value),
                         )
                     )
 
