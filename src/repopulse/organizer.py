@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fnmatch
 import os
+import shutil
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -101,7 +102,7 @@ def execute_clean(candidates: list[CleanCandidate], *, dry_run: bool = True) -> 
             continue
 
         if item.is_dir:
-            os.rmdir(item.path)
+            shutil.rmtree(item.path)
         else:
             item.path.unlink()
         removed.append(item.relative_path)
