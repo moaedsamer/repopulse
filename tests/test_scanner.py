@@ -24,6 +24,30 @@ class TestScanner(unittest.TestCase):
             total, code, blank, comments = count_lines(sample, "Python")
             self.assertEqual((total, code, blank, comments), (4, 2, 1, 1))
 
+    def test_count_lines_single_line_block_comment(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = Path(tmp) / "sample.js"
+            sample.write_text("/* one line */\nconst x = 1; /* trailing */\n", encoding="utf-8")
+            self.assertEqual(count_lines(sample, "JavaScript"), (2, 1, 0, 1))
+
+    def test_count_lines_multi_line_block_comment(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = Path(tmp) / "Main.java"
+            sample.write_text(
+                "/*\n interior\n still interior\n * starred\n */\nclass Main {}\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(count_lines(sample, "Java"), (6, 1, 0, 5))
+
+    def test_count_lines_block_comment_ends_mid_line(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = Path(tmp) / "sample.css"
+            sample.write_text(
+                "/* header\n   continued */ .a { color: red; }\n.b { color: blue; }\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(count_lines(sample, "CSS"), (3, 2, 0, 1))
+
     def test_directory_and_nested_patterns_across_platforms(self) -> None:
         config = {"ignore_patterns": ["generated/", "docs/*.tmp", "logs/**/*.log", "*.min.js"]}
         for path_type in (PurePosixPath, PureWindowsPath):

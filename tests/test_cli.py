@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import csv
 import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from repopulse.cli import main
 
@@ -26,6 +28,79 @@ class TestCLI(unittest.TestCase):
             payload = json.loads(buffer.getvalue())
             self.assertEqual(payload["totals"]["files"], 1)
 
+    def test_output_file_replaces_stdout_in_every_format(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            root.mkdir()
+            message = "café, résumé"
+            (root / "hello.py").write_text(f"# TODO: {message}\n", encoding="utf-8")
+
+            for fmt in ("table", "json", "markdown", "csv"):
+                for flag in ("-o", "--output"):
+                    with self.subTest(fmt=fmt, flag=flag):
+                        output = Path(tmp) / f"report{flag}.{fmt}"
+                        buffer = io.StringIO()
+                        with redirect_stdout(buffer):
+                            code = main(["todos", str(root), "--format", fmt, flag, str(output)])
+
+                        self.assertEqual(code, 0)
+                        self.assertEqual(buffer.getvalue(), "")
+                        report = output.read_text(encoding="utf-8")
+                        self.assertIn(message, report)
+                        if fmt == "json":
+                            self.assertEqual(json.loads(report), [
+                                {"file": "hello.py", "line": 1, "tag": "TODO", "message": message}
+                            ])
+                        elif fmt == "csv":
+                            self.assertEqual(list(csv.reader(io.StringIO(report))), [
+                                ["File", "Line", "Tag", "Message"],
+                                ["hello.py", "1", "TODO", message],
+                            ])
+                        elif fmt == "markdown":
+                            self.assertIn(f"| hello.py | 1 | TODO | {message} |", report)
+                        else:
+                            self.assertIn("-+-", report)
+                            self.assertIn("hello.py", report)
+
+    def test_scan_totals_row(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "hello.py").write_bytes(b"# a\nx=1\n\n")
+            (root / "index.js").write_bytes(b"let x=1;\nx++;\n")
+            expected = ["Total", "2", "3", "1", "1", "5", "23 B", "100.0%"]
+            for fmt in ("table", "markdown", "csv"):
+                with self.subTest(fmt=fmt), redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(main(["scan", tmp, "--format", fmt, "--with-totals"]), 0)
+                    text = output.getvalue()
+                    self.assertNotIn("Total:", text)
+                    if fmt == "csv":
+                        row = list(csv.reader(io.StringIO(text)))[-1]
+                    else:
+                        row = [cell.strip() for cell in text.splitlines()[-1].strip("|").split("|")]
+                    self.assertEqual(row, expected)
+
+    def test_scan_totals_with_no_matching_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()) as output:
+            (Path(tmp) / "index.js").write_bytes(b"let x=1;\n")
+            args = ["scan", tmp, "--lang", "Python", "--format", "csv", "--with-totals"]
+            self.assertEqual(main(args), 0)
+            rows = list(csv.reader(io.StringIO(output.getvalue())))
+            self.assertEqual(rows[1:], [["Total", "0", "0", "0", "0", "0", "0 B", "0.0%"]])
+
+    def test_scan_preserves_default_output_and_json_totals(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "hello.py").write_bytes(b"x=1\n")
+
+            def scan(fmt: str, *flags: str) -> str:
+                with redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(main(["scan", tmp, "--format", fmt, *flags]), 0)
+                return output.getvalue()
+
+            self.assertIn("Total:", scan("table"))
+            self.assertNotIn("Total,", scan("csv").splitlines()[-1])
+            self.assertNotIn("| Total |", scan("markdown").splitlines()[-1])
+            self.assertEqual(scan("json"), scan("json", "--with-totals"))
+
     def test_organize_table_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -37,6 +112,21 @@ class TestCLI(unittest.TestCase):
 
             self.assertEqual(code, 0)
             self.assertIn(".js", buffer.getvalue())
+
+    def test_keyboard_interrupt_returns_130(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            stderr = io.StringIO()
+            with (
+                mock.patch(
+                    "repopulse.cli.scan_repository",
+                    side_effect=KeyboardInterrupt,
+                ),
+                redirect_stderr(stderr),
+            ):
+                code = main(["scan", tmp])
+
+            self.assertEqual(code, 130)
+            self.assertIn("Interrupted.", stderr.getvalue())
 
 
 if __name__ == "__main__":

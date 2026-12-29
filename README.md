@@ -48,8 +48,14 @@ repopulse scan .
 # Export a Markdown language summary
 repopulse scan . --format markdown
 
+# Include a final Total row in a CSV export
+repopulse scan . --format csv --with-totals
+
 # Run a repository health & security audit
 repopulse audit . --strict
+
+# Export potential secrets and large files for GitHub code scanning
+repopulse audit . --format sarif --output audit.sarif
 
 # List TODO/FIXME comments as CSV
 repopulse todos . --format csv
@@ -60,6 +66,10 @@ repopulse clean .
 # Inspect Git status summary
 repopulse git .
 ```
+
+Use `scan --with-totals` to append a **Total** row in CSV, Markdown, or table
+output. In a table the row replaces the usual summary below the table. JSON
+always includes its own `totals` object.
 
 ## CLI Reference
 
@@ -137,6 +147,10 @@ time, so you can set only `min_health_score` and keep the default
 
 RepoPulse looks for `.repopulse.json` first, then `repopulse.config.json`, in
 the target directory. Pass `-c/--config` to use a file somewhere else.
+
+To share a configuration across repositories, set `REPOPULSE_CONFIG` to the path of a JSON file.
+An explicit `-c` or `--config` takes precedence. Without that flag, an unset or empty variable
+leaves RepoPulse to look for `.repopulse.json` and then `repopulse.config.json` in the target directory.
 
 Use `/` in patterns on every platform. A trailing slash such as `build/` skips matching directories and their contents. A `**` component matches zero or more directories, so `logs/**/*.log` covers both `logs/app.log` and `logs/archive/app.log`.
 

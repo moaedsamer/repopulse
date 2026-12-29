@@ -6,7 +6,7 @@ import fnmatch
 import os
 import shutil
 from collections import defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -111,7 +111,7 @@ def execute_clean(candidates: list[CleanCandidate], *, dry_run: bool = True) -> 
         "dry_run": dry_run,
         "count": len(removed),
         "reclaimed_bytes": total_reclaimed,
-        "targets": [asdict(c) | {"path": c.relative_path} for c in candidates],
+        "targets": [c.to_dict() for c in candidates],
     }
 
 
