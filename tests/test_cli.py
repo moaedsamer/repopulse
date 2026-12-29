@@ -6,8 +6,9 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from repopulse.cli import main
 
@@ -37,6 +38,21 @@ class TestCLI(unittest.TestCase):
 
             self.assertEqual(code, 0)
             self.assertIn(".js", buffer.getvalue())
+
+    def test_keyboard_interrupt_returns_130(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            stderr = io.StringIO()
+            with (
+                mock.patch(
+                    "repopulse.cli.scan_repository",
+                    side_effect=KeyboardInterrupt,
+                ),
+                redirect_stderr(stderr),
+            ):
+                code = main(["scan", tmp])
+
+            self.assertEqual(code, 130)
+            self.assertIn("Interrupted.", stderr.getvalue())
 
 
 if __name__ == "__main__":
