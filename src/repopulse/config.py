@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -77,7 +78,10 @@ def find_config_file(root: Path) -> Path | None:
 def load_config(root: Path, explicit_path: Path | None = None) -> dict[str, Any]:
     """Load configuration from disk and merge it with defaults."""
     config = deepcopy(DEFAULT_CONFIG)
-    config_file = explicit_path or find_config_file(root)
+    config_file = explicit_path
+    if config_file is None:
+        env_path = os.environ.get("REPOPULSE_CONFIG")
+        config_file = Path(env_path) if env_path else find_config_file(root)
     if config_file is None or not config_file.exists():
         return config
 

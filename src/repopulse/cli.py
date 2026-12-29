@@ -263,7 +263,9 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
         default="table",
         help="Output format (default: table)",
     )
-    parser.add_argument("-c", "--config", help="Path to a custom .repopulse.json file")
+    parser.add_argument(
+        "-c", "--config", help="Config file path (overrides REPOPULSE_CONFIG and local discovery)"
+    )
     parser.add_argument(
         "--include-hidden",
         action="store_true",

@@ -76,6 +76,10 @@ Add a `.repopulse.json` file to your project root to customize ignore rules and 
 }
 ```
 
+To share a configuration across repositories, set `REPOPULSE_CONFIG` to the path of a JSON file.
+An explicit `-c` or `--config` takes precedence. Without that flag, an unset or empty variable
+leaves RepoPulse to look for `.repopulse.json` and then `repopulse.config.json` in the target directory.
+
 Use `/` in patterns on every platform. A trailing slash such as `build/` skips matching directories and their contents. A `**` component matches zero or more directories, so `logs/**/*.log` covers both `logs/app.log` and `logs/archive/app.log`.
 
 ## Running Tests
