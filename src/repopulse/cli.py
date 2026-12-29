@@ -22,6 +22,7 @@ from repopulse.formatter import (
     format_csv,
     format_json,
     format_markdown_table,
+    format_sarif,
     format_table,
 )
 from repopulse.git_info import get_git_info
@@ -131,7 +132,9 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         "secrets": [s.to_dict() for s in secrets],
     }
 
-    if args.format == "json":
+    if args.format == "sarif":
+        _emit(format_sarif(secrets, large_files), Path(args.output) if args.output else None)
+    elif args.format == "json":
         _emit(format_json(payload), Path(args.output) if args.output else None)
     else:
         headers = ["Metric", "Count"]
@@ -254,12 +257,12 @@ def _cmd_git(args: argparse.Namespace) -> int:
     return 0
 
 
-def _add_common_options(parser: argparse.ArgumentParser) -> None:
+def _add_common_options(parser: argparse.ArgumentParser, *, extra_formats: tuple[str, ...] = ()) -> None:
     parser.add_argument("path", nargs="?", default=".", help="Target repository directory (default: .)")
     parser.add_argument(
         "-f",
         "--format",
-        choices=("table", "json", "markdown", "csv"),
+        choices=("table", "json", "markdown", "csv", *extra_formats),
         default="table",
         help="Output format (default: table)",
     )
@@ -288,7 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
     scan_parser.set_defaults(handler=_cmd_scan)
 
     audit_parser = subparsers.add_parser("audit", help="Run repository health and security checks")
-    _add_common_options(audit_parser)
+    _add_common_options(audit_parser, extra_formats=("sarif",))
     audit_parser.add_argument(
         "--strict",
         action="store_true",
