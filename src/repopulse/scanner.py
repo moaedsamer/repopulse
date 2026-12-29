@@ -84,7 +84,8 @@ class FileMetrics:
 
 def detect_language(path: Path) -> str:
     """Detect programming language based on file extension or well-known filename."""
-    if path.name == "Dockerfile":
+    name = path.name.lower()
+    if name == "dockerfile" or name.startswith("dockerfile.") or name.endswith(".dockerfile"):
         return "Dockerfile"
     if path.name == "Makefile":
         return "Makefile"
