@@ -198,6 +198,11 @@ def _cmd_clean(args: argparse.Namespace) -> int:
     root = Path(args.path)
     config = load_config(root, Path(args.config) if args.config else None)
     candidates = find_cleanable_targets(root, config)
+    if args.apply and candidates and not args.yes and sys.stdin.isatty():
+        answer = input(f"Delete {len(candidates)} item(s)? [y/N] ").strip().lower()
+        if answer not in ("y", "yes"):
+            print("Aborted, nothing deleted.")
+            return 0
     report = execute_clean(candidates, dry_run=not args.apply)
 
     headers = ["Path", "Type", "Size"]
@@ -310,6 +315,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--apply",
         action="store_true",
         help="Actually delete matched targets (default is dry-run)",
+    )
+    clean_parser.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        help="Skip the confirmation prompt when used with --apply",
     )
     clean_parser.set_defaults(handler=_cmd_clean)
 
