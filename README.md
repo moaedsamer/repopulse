@@ -48,6 +48,9 @@ repopulse scan .
 # Export a Markdown language summary
 repopulse scan . --format markdown
 
+# Include a final Total row in a CSV export
+repopulse scan . --format csv --with-totals
+
 # Run a repository health & security audit
 repopulse audit . --strict
 
@@ -60,6 +63,10 @@ repopulse clean .
 # Inspect Git status summary
 repopulse git .
 ```
+
+Use `scan --with-totals` to append a **Total** row in CSV, Markdown, or table
+output. In a table the row replaces the usual summary below the table. JSON
+always includes its own `totals` object.
 
 ## Configuration
 

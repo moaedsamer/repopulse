@@ -77,6 +77,18 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         for item in summaries
     ]
 
+    if args.with_totals and args.format != "json":
+        rows.append([
+            "Total",
+            totals["files"],
+            totals["code_lines"],
+            totals["comment_lines"],
+            totals["blank_lines"],
+            totals["total_lines"],
+            format_bytes(totals["size_bytes"]),
+            "100.0%" if totals["total_lines"] else "0.0%",
+        ])
+
     payload = {
         "path": str(root.resolve()),
         "totals": totals,
@@ -84,7 +96,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     }
 
     output = _render_tabular(args.format, headers, rows, payload)
-    if args.format == "table":
+    if args.format == "table" and not args.with_totals:
         output += (
             f"\n\nTotal: {totals['files']} files, {totals['code_lines']} code lines, "
             f"{format_bytes(totals['size_bytes'])} (avg {totals['avg_lines_per_file']} lines/file)"
@@ -285,6 +297,11 @@ def build_parser() -> argparse.ArgumentParser:
     scan_parser = subparsers.add_parser("scan", help="Analyze languages and lines of code")
     _add_common_options(scan_parser)
     scan_parser.add_argument("--lang", help="Filter results by a single language name")
+    scan_parser.add_argument(
+        "--with-totals",
+        action="store_true",
+        help="Append a Total row to table, Markdown, or CSV output",
+    )
     scan_parser.set_defaults(handler=_cmd_scan)
 
     audit_parser = subparsers.add_parser("audit", help="Run repository health and security checks")
