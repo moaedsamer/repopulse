@@ -9,7 +9,15 @@ from typing import Any, Sequence
 
 
 def format_bytes(size_bytes: int) -> str:
-    """Format a byte count into a human-readable string."""
+    """Format a byte count into a human-readable string.
+
+    Raises:
+        ValueError: If ``size_bytes`` is negative; a byte count cannot be
+            below zero, so a negative value signals a caller bug rather
+            than a size worth rendering.
+    """
+    if size_bytes < 0:
+        raise ValueError(f"size_bytes must be non-negative, got {size_bytes}")
     units = ("B", "KB", "MB", "GB", "TB")
     value = float(size_bytes)
     unit_index = 0
