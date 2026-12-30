@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -38,3 +39,34 @@ class ConfigTests(unittest.TestCase):
                 self.assertEqual(load_config(root)["thresholds"]["min_health_score"], 80)
             with patch.dict(os.environ, REPOPULSE_CONFIG=""):
                 self.assertEqual(load_config(root)["thresholds"]["min_health_score"], 60)
+
+    def test_invalid_config_identifies_field(self):
+        cases = [
+            ({"ingore_dirs": []}, "ingore_dirs"),
+            ({"ignore_dirs": "tmp"}, "ignore_dirs"),
+            ({"ignore_extensions": None}, "ignore_extensions"),
+            ({"ignore_patterns": {}}, "ignore_patterns"),
+            ({"clean_targets": False}, "clean_targets"),
+            ({"thresholds": []}, "thresholds"),
+        ]
+        for value in ("big", None, -1, True, False, float("nan"), float("inf"), -float("inf")):
+            data = {"thresholds": {"max_file_size_kb": value}}
+            cases.append((data, r"thresholds\.max_file_size_kb"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / ".repopulse.json"
+            for data, field in cases:
+                with self.subTest(data=data):
+                    path.write_text(json.dumps(data), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, field):
+                        load_config(root, path)
+
+    def test_valid_thresholds_from_environment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "shared.json"
+            thresholds = {"max_file_size_kb": 0, "min_health_score": 72.5}
+            path.write_text(json.dumps({"thresholds": thresholds}), encoding="utf-8")
+            with patch.dict(os.environ, REPOPULSE_CONFIG=str(path)):
+                self.assertEqual(load_config(root)["thresholds"], thresholds)

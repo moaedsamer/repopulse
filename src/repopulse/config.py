@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from copy import deepcopy
 from pathlib import Path
@@ -76,7 +77,7 @@ def find_config_file(root: Path) -> Path | None:
 
 
 def load_config(root: Path, explicit_path: Path | None = None) -> dict[str, Any]:
-    """Load configuration from disk and merge it with defaults."""
+    """Load and validate configuration from disk and merge it with defaults."""
     config = deepcopy(DEFAULT_CONFIG)
     config_file = explicit_path
     if config_file is None:
@@ -91,13 +92,27 @@ def load_config(root: Path, explicit_path: Path | None = None) -> dict[str, Any]
     if not isinstance(user_data, dict):
         raise ValueError(f"Configuration file {config_file} must contain a JSON object.")
 
-    for list_key in ("ignore_dirs", "ignore_extensions", "ignore_patterns", "clean_targets"):
-        if list_key in user_data and isinstance(user_data[list_key], list):
-            for item in user_data[list_key]:
-                if item not in config[list_key]:
-                    config[list_key].append(item)
+    for key, value in user_data.items():
+        if key not in DEFAULT_CONFIG:
+            raise ValueError(f"Unknown configuration key {key!r}.")
 
-    if "thresholds" in user_data and isinstance(user_data["thresholds"], dict):
-        config["thresholds"].update(user_data["thresholds"])
+        if key == "thresholds":
+            if not isinstance(value, dict):
+                raise ValueError("thresholds must be a JSON object.")
+            for name, number in value.items():
+                if (
+                    isinstance(number, bool)
+                    or not isinstance(number, (int, float))
+                    or number < 0
+                    or (isinstance(number, float) and not math.isfinite(number))
+                ):
+                    raise ValueError(f"thresholds.{name} must be a finite, non-negative number.")
+            config[key].update(value)
+        else:
+            if not isinstance(value, list):
+                raise ValueError(f"{key} must be a list.")
+            for item in value:
+                if item not in config[key]:
+                    config[key].append(item)
 
     return config
