@@ -16,6 +16,7 @@ TODO_PATTERN = re.compile(r"\b(TODO|FIXME|HACK)\b[:\s-]*(.*)", re.IGNORECASE)
 SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("AWS Access Key", re.compile(r"\b(AKIA[0-9A-Z]{16})\b")),
     ("GitHub Token", re.compile(r"\b(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,})\b")),
+    ("Anthropic API Key", re.compile(r"\b(sk-ant-[A-Za-z0-9_-]{20,})\b")),
     (
         "Generic API Key",
         re.compile(
