@@ -74,6 +74,10 @@ repopulse clean .
 repopulse git .
 ```
 
+Use `repopulse scan . --sort size` to show the largest languages by byte count
+first. Numeric sorts (`code` by default, `files`, `total` for all lines, or
+`size`) run highest first. Use `--sort name` for alphabetical order.
+
 Use `scan --with-totals` to append a **Total** row in CSV, Markdown, or table
 output. In a table the row replaces the usual summary below the table. JSON
 always includes its own `totals` object.
@@ -86,7 +90,7 @@ flags of one command, or `repopulse --version` (`-V`) for the version.
 
 | Command | What it does | Extra flags |
 | --- | --- | --- |
-| `scan` | Language breakdown with code/comment/blank line counts and sizes | `--lang LANG` — only this language |
+| `scan` | Language breakdown with code/comment/blank line counts and sizes | `--lang LANG` — only this language; `--sort` — order languages |
 | `audit` | Health score, oversized files, duplicates, TODO count, potential secrets | `--strict` — see exit codes below |
 | `todos` | Lists `TODO`, `FIXME` and `HACK` comments with file and line | — |
 | `duplicates` | Groups files with identical content | — |

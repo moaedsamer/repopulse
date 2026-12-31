@@ -28,6 +28,39 @@ class TestCLI(unittest.TestCase):
             payload = json.loads(buffer.getvalue())
             self.assertEqual(payload["totals"]["files"], 1)
 
+    def test_scan_sort_orders_language_rows_without_changing_totals(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a.py").write_text("x=1\n" * 4, encoding="utf-8")
+            (root / "b.go").write_text("// note\n" * 5 + "package main\n", encoding="utf-8")
+            (root / "c.js").write_text("const data = '" + "x" * 1200 + "';\n", encoding="utf-8")
+            (root / "d.js").write_text("const n = 1;\n", encoding="utf-8")
+
+            def scan(*options: str) -> str:
+                with redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(main(["scan", tmp, *options]), 0)
+                return output.getvalue()
+
+            default = json.loads(scan("--format", "json"))
+            orders = {
+                "code": ["Python", "JavaScript", "Go"],
+                "files": ["JavaScript", "Python", "Go"],
+                "total": ["Go", "Python", "JavaScript"],
+                "size": ["JavaScript", "Go", "Python"],
+                "name": ["Go", "JavaScript", "Python"],
+            }
+            for key, expected in orders.items():
+                with self.subTest(sort=key):
+                    payload = json.loads(scan("--format", "json", "--sort", key))
+                    self.assertEqual([row["language"] for row in payload["languages"]], expected)
+                    self.assertEqual(payload["totals"], default["totals"])
+                    if key == "code":
+                        self.assertEqual(payload, default)
+
+            csv_output = scan("--format", "csv", "--sort", "size", "--with-totals")
+            rows = list(csv.reader(io.StringIO(csv_output)))
+            self.assertEqual([row[0] for row in rows[1:]], orders["size"] + ["Total"])
+
     def test_output_file_replaces_stdout_in_every_format(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "project"

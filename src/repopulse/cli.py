@@ -71,6 +71,15 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         language_filter=args.lang,
     )
     summaries, totals = compute_language_breakdown(files)
+    # The analyzer already orders by code lines. Keep that order for numeric ties.
+    if args.sort == "name":
+        summaries.sort(key=lambda item: item.language.casefold())
+    elif args.sort == "files":
+        summaries.sort(key=lambda item: item.files, reverse=True)
+    elif args.sort == "total":
+        summaries.sort(key=lambda item: item.total_lines, reverse=True)
+    elif args.sort == "size":
+        summaries.sort(key=lambda item: item.size_bytes, reverse=True)
 
     headers = ["Language", "Files", "Code", "Comments", "Blank", "Total", "Size", "Share %"]
     rows = [
@@ -335,6 +344,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--with-totals",
         action="store_true",
         help="Append a Total row to table, Markdown, or CSV output",
+    )
+    scan_parser.add_argument(
+        "--sort",
+        choices=("code", "files", "total", "size", "name"),
+        default="code",
+        help="Order languages by code lines (default), files, total lines, or bytes "
+             "descending, or by name ascending",
     )
     scan_parser.set_defaults(handler=_cmd_scan)
 
