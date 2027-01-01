@@ -230,9 +230,18 @@ def _cmd_todos(args: argparse.Namespace) -> int:
     files = scan_repository(root, config, include_hidden=args.include_hidden)
     todos = find_todos(files)
 
-    headers = ["File", "Line", "Tag", "Message"]
-    rows = [[t.file, t.line, t.tag, t.message] for t in todos]
-    payload = [t.to_dict() for t in todos]
+    if args.count:
+        counts = {"TODO": 0, "FIXME": 0, "HACK": 0}
+        for todo in todos:
+            counts[todo.tag] += 1
+        counts["total"] = len(todos)
+        headers = ["Tag", "Count"]
+        rows = list(counts.items())
+        payload = counts
+    else:
+        headers = ["File", "Line", "Tag", "Message"]
+        rows = [[t.file, t.line, t.tag, t.message] for t in todos]
+        payload = [t.to_dict() for t in todos]
 
     output = _render_tabular(args.format, headers, rows, payload)
     _emit(output, Path(args.output) if args.output else None)
@@ -385,6 +394,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     todos_parser = subparsers.add_parser("todos", help="List TODO, FIXME, and HACK comments")
     _add_common_options(todos_parser)
+    todos_parser.add_argument(
+        "--count", action="store_true", help="Show counts per tag and a total instead of individual comments"
+    )
     todos_parser.set_defaults(handler=_cmd_todos)
 
     dup_parser = subparsers.add_parser("duplicates", help="Detect duplicate files")
