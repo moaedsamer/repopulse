@@ -6,8 +6,10 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from repopulse.analyzer import DuplicateGroup, _quick_digest
+from repopulse.analyzer import DuplicateGroup, _quick_digest, find_duplicates
 from repopulse.cli import main
+from repopulse.config import DEFAULT_CONFIG
+from repopulse.scanner import scan_repository
 
 
 class WastedBytesTest(unittest.TestCase):
@@ -41,6 +43,66 @@ class WastedBytesTest(unittest.TestCase):
                     else:
                         self.assertIn("Wasted", text)
                         self.assertIn("1.17 KB", text)
+
+
+class EmptyFileDuplicatesTest(unittest.TestCase):
+    def make_files(self, root):
+        (root / "empty-a.txt").write_bytes(b"")
+        (root / "empty-b.txt").write_bytes(b"")
+        (root / "data-a.txt").write_bytes(b"abc")
+        (root / "data-b.txt").write_bytes(b"abc")
+        (root / "unique.txt").write_bytes(b"xyz")
+
+    def assert_groups(self, groups, include_empty):
+        expected = [(["data-a.txt", "data-b.txt"], 3, 3)]
+        if include_empty:
+            expected.append((["empty-a.txt", "empty-b.txt"], 0, 0))
+        self.assertEqual(
+            [(group["files"], group["size_bytes"], group["wasted_bytes"]) for group in groups],
+            expected,
+        )
+
+    def test_find_duplicates_includes_empty_only_on_request(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_files(root)
+            files = scan_repository(root, DEFAULT_CONFIG)
+            self.assert_groups([group.to_dict() for group in find_duplicates(files)], False)
+            self.assert_groups(
+                [group.to_dict() for group in find_duplicates(files, include_empty=True)], True
+            )
+
+    def test_duplicates_command_includes_empty_only_on_request(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.make_files(Path(tmp))
+            for include_empty in (False, True):
+                with self.subTest(include_empty=include_empty):
+                    args = [
+                        "duplicates", tmp, "--format", "json",
+                        "--config", str(Path(tmp) / "absent-config.json"),
+                    ]
+                    if include_empty:
+                        args.append("--include-empty")
+                    output = io.StringIO()
+                    with redirect_stdout(output):
+                        code = main(args)
+                    self.assertEqual(code, 0)
+                    self.assert_groups(json.loads(output.getvalue()), include_empty)
+
+    def test_single_empty_file_does_not_form_a_duplicate_group(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "only-empty.txt").write_bytes(b"")
+            files = scan_repository(root, DEFAULT_CONFIG)
+            self.assertEqual(find_duplicates(files, include_empty=True), [])
+            output = io.StringIO()
+            with redirect_stdout(output):
+                code = main([
+                    "duplicates", tmp, "--include-empty", "--format", "json",
+                    "--config", str(root / "absent-config.json"),
+                ])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(output.getvalue()), [])
 
 
 class QuickDigestTest(unittest.TestCase):

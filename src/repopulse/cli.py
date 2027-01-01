@@ -243,7 +243,7 @@ def _cmd_duplicates(args: argparse.Namespace) -> int:
     root = Path(args.path)
     config = load_config(root, Path(args.config) if args.config else None)
     files = scan_repository(root, config, include_hidden=args.include_hidden)
-    groups = find_duplicates(files)
+    groups = find_duplicates(files, include_empty=args.include_empty)
 
     headers = ["Digest", "Size", "Wasted", "Files"]
     rows = [
@@ -389,6 +389,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     dup_parser = subparsers.add_parser("duplicates", help="Detect duplicate files")
     _add_common_options(dup_parser)
+    dup_parser.add_argument("--include-empty", action="store_true", help="Include empty files in duplicate detection")
     dup_parser.set_defaults(handler=_cmd_duplicates)
 
     clean_parser = subparsers.add_parser("clean", help="Find and remove cache/temporary artifacts")

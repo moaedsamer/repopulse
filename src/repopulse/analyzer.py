@@ -203,12 +203,12 @@ def _quick_digest(path: Path) -> str:
     return hasher.hexdigest()
 
 
-def find_duplicates(files: list[FileMetrics]) -> list[DuplicateGroup]:
-    """Identify groups of files that share identical content."""
+def find_duplicates(files: list[FileMetrics], *, include_empty: bool = False) -> list[DuplicateGroup]:
+    """Identify groups of files that share identical content, skipping empty files by default."""
     by_digest: dict[str, list[FileMetrics]] = defaultdict(list)
 
     for item in files:
-        if item.size_bytes == 0:
+        if item.size_bytes == 0 and not include_empty:
             continue
         try:
             digest = _quick_digest(item.path)

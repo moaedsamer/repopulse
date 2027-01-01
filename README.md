@@ -14,7 +14,7 @@
 - **`repopulse scan`** — Language breakdown, code/comment/blank line statistics, and size metrics.
 - **`repopulse audit`** — Repository health score, oversized file detection, duplicate detection, and credential scanning.
 - **`repopulse todos`** — Extracts `TODO`, `FIXME`, and `HACK` annotations across the codebase.
-- **`repopulse duplicates`** finds identical files across directories. `Size` is the size of one file. `Wasted` counts the bytes in all extra copies (`wasted_bytes` in JSON and YAML).
+- **`repopulse duplicates`** finds identical files across directories, skipping empty files by default. Use `--include-empty` to include them. `Size` is the size of one file. `Wasted` counts the bytes in all extra copies (`wasted_bytes` in JSON and YAML).
 - **`repopulse clean`** — Dry-run and cleanup of cache/temporary artifacts (`__pycache__`, `.pytest_cache`, etc.).
 - **`repopulse organize`** — Summarizes files grouped by extension and total size.
 - **`repopulse git`** — Displays current branch, latest commit, and working tree status.
@@ -93,7 +93,7 @@ flags of one command, or `repopulse --version` (`-V`) for the version.
 | `scan` | Language breakdown with code/comment/blank line counts and sizes | `--lang LANG` — only this language; `--sort` — order languages |
 | `audit` | Health score, oversized files, duplicates, TODO count, potential secrets | `--strict` — see exit codes below |
 | `todos` | Lists `TODO`, `FIXME` and `HACK` comments with file and line | — |
-| `duplicates` | Groups files with identical content | — |
+| `duplicates` | Groups files with identical content | `--include-empty` — include empty files |
 | `clean` | Lists cache/temporary artifacts; dry-run unless told otherwise | `--apply` — actually delete the listed targets |
 | `organize` | Groups files by extension with counts and total size | — |
 | `git` | Branch, latest commit, and staged/modified/untracked counts | — |
