@@ -66,6 +66,7 @@ repopulse audit . --format sarif --output audit.sarif
 
 # List TODO/FIXME comments as CSV
 repopulse todos . --format csv
+repopulse todos . --count --format json
 
 # Preview cleanable cache folders (dry-run by default)
 repopulse clean .
@@ -92,7 +93,7 @@ flags of one command, or `repopulse --version` (`-V`) for the version.
 | --- | --- | --- |
 | `scan` | Language breakdown with code/comment/blank line counts and sizes | `--lang LANG` — only this language; `--sort` — order languages |
 | `audit` | Health score, oversized files, duplicates, TODO count, potential secrets | `--strict` — see exit codes below |
-| `todos` | Lists `TODO`, `FIXME` and `HACK` comments with file and line | — |
+| `todos` | Lists `TODO`, `FIXME` and `HACK` comments with file and line | `--count` shows counts for each tag (including zeros) and a total instead |
 | `duplicates` | Groups files with identical content | — |
 | `clean` | Lists cache/temporary artifacts; dry-run unless told otherwise | `--apply` — actually delete the listed targets |
 | `organize` | Groups files by extension with counts and total size | — |
