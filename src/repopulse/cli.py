@@ -227,7 +227,9 @@ def _cmd_audit(args: argparse.Namespace) -> int:
 def _cmd_todos(args: argparse.Namespace) -> int:
     root = Path(args.path)
     config = load_config(root, Path(args.config) if args.config else None)
-    files = scan_repository(root, config, include_hidden=args.include_hidden)
+    files = scan_repository(
+        root, config, include_hidden=args.include_hidden, language_filter=args.lang
+    )
     todos = find_todos(files)
 
     headers = ["File", "Line", "Tag", "Message"]
@@ -288,7 +290,9 @@ def _cmd_clean(args: argparse.Namespace) -> int:
 def _cmd_organize(args: argparse.Namespace) -> int:
     root = Path(args.path)
     config = load_config(root, Path(args.config) if args.config else None)
-    files = scan_repository(root, config, include_hidden=args.include_hidden)
+    files = scan_repository(
+        root, config, include_hidden=args.include_hidden, language_filter=args.lang
+    )
     groups = group_by_extension(files)
 
     headers = ["Extension", "Files", "Total Size"]
@@ -385,6 +389,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     todos_parser = subparsers.add_parser("todos", help="List TODO, FIXME, and HACK comments")
     _add_common_options(todos_parser)
+    todos_parser.add_argument("--lang", help="Filter results by a single language name")
     todos_parser.set_defaults(handler=_cmd_todos)
 
     dup_parser = subparsers.add_parser("duplicates", help="Detect duplicate files")
@@ -408,6 +413,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     org_parser = subparsers.add_parser("organize", help="Group repository files by extension")
     _add_common_options(org_parser)
+    org_parser.add_argument("--lang", help="Filter results by a single language name")
     org_parser.set_defaults(handler=_cmd_organize)
 
     git_parser = subparsers.add_parser("git", help="Show Git branch and working tree status")
