@@ -174,6 +174,38 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn(".js", buffer.getvalue())
 
+    def test_todos_lang_filter(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "hello.py").write_text("# TODO: python task\n", encoding="utf-8")
+            (root / "index.js").write_text("// TODO: js task\n", encoding="utf-8")
+
+            def todos(*options: str) -> list[dict]:
+                with redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(main(["todos", tmp, "--format", "json", *options]), 0)
+                return json.loads(output.getvalue())
+
+            self.assertEqual({row["file"] for row in todos()}, {"hello.py", "index.js"})
+            filtered = todos("--lang", "Python")
+            self.assertEqual([row["file"] for row in filtered], ["hello.py"])
+
+    def test_organize_lang_filter(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "hello.py").write_text("x = 1\n", encoding="utf-8")
+            (root / "index.js").write_text("let x = 1;\n", encoding="utf-8")
+
+            def organize(*options: str) -> list[dict]:
+                with redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(main(["organize", tmp, "--format", "json", *options]), 0)
+                return json.loads(output.getvalue())
+
+            self.assertEqual(
+                {row["extension"] for row in organize()}, {".py", ".js"}
+            )
+            filtered = organize("--lang", "Python")
+            self.assertEqual([row["extension"] for row in filtered], [".py"])
+
     def test_keyboard_interrupt_returns_130(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             stderr = io.StringIO()
